@@ -278,3 +278,8 @@ p.hint:empty { display: none; }
   .idade-warn, .alerta.forte { color: #F87171; background: rgba(248,113,113,.14); }
 }
 .toast { white-space: nowrap; }
+.wc-top { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
+.wc-top .wc-label { text-align: left; }
+.reset { margin: -4px -4px 0 0; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 6px 10px; border-radius: 999px; }
+.reset svg { width: 14px; height: 14px; }
+.reset[hidden] { display: none; }

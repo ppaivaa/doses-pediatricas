@@ -493,12 +493,26 @@
     renderOut();
   });
 
+  // Novo doente: limpa peso e idade (mantém favoritos e valores guardados)
+  const btnReset = $("#btnReset");
+  const atualizarReset = () => { btnReset.hidden = state.peso == null && state.anos == null && state.meses == null; };
+  btnReset.addEventListener("click", () => {
+    el.anos.value = ""; el.meses.value = "";
+    state.anos = null; state.meses = null; LS.set("anos", null); LS.set("meses", null);
+    setPeso(null);
+    el.pesquisa.value = ""; state.q = ""; renderLista();
+    toast("Valores limpos");
+    el.peso.focus();
+  });
+  ["input", "click"].forEach(ev => document.querySelector(".weight-card").addEventListener(ev, () => setTimeout(atualizarReset, 0)));
+
   // ───────── Arranque ─────────
   if (state.peso != null) el.peso.value = fmt(state.peso, 1);
   if (state.anos != null) el.anos.value = state.anos;
   if (state.meses != null) el.meses.value = state.meses;
   renderChips();
   renderLista();
+  atualizarReset();
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

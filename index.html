@@ -34,7 +34,12 @@
     </header>
 
     <section class="weight-card" aria-label="Peso">
-      <label for="peso" class="wc-label">Peso da criança</label>
+      <div class="wc-top">
+        <label for="peso" class="wc-label">Peso da criança</label>
+        <button class="reset" id="btnReset" hidden aria-label="Novo doente: limpar peso e idade">
+          <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Novo doente
+        </button>
+      </div>
       <div class="wc-row">
         <button class="step" data-step="-1" aria-label="Diminuir peso">−</button>
         <div class="wc-input">
