@@ -391,13 +391,13 @@
   }
   function avisoIdade(f) {
     if (f.idadeMin == null) return "";
-    if (abaixoIdade(f)) return `<div class="alerta forte">${icoWarn}<span><b>Idade abaixo do recomendado.</b> Segundo o RCM, ${f.nome.toLowerCase()} usa-se a partir dos ${idadeMinTxt(f.idadeMin)}.</span></div>`;
+    if (abaixoIdade(f)) return `<div class="alerta forte">${icoWarn}<span><b>Idade abaixo do recomendado.</b> ${f.idadeMinRcm === false ? "" : "Segundo o RCM, "}${f.idadeMinRcm === false ? f.nome : f.nome.toLowerCase()} usa-se a partir dos ${idadeMinTxt(f.idadeMin)}.</span></div>`;
     return "";
   }
   const notasHTML = (f) => {
     const linhas = [];
     if (f.nota) linhas.push(f.nota);
-    if (f.idadeMin != null) linhas.push(`Idade mínima (RCM): ${idadeMinTxt(f.idadeMin)}.`);
+    if (f.idadeMin != null) linhas.push(`Idade mínima${f.idadeMinRcm === false ? "" : " (RCM)"}: ${idadeMinTxt(f.idadeMin)}.`);
     return linhas.length ? `<div class="box"><div class="box-h">Notas</div><div class="nota">${linhas.join("<br>")}</div></div>` : "";
   };
   const rxBox = (rx) => rx ? `<div class="box"><div class="box-h">Prescrição</div><div class="rx"><p id="rxTxt">${rx}</p></div>

@@ -14,6 +14,7 @@
  *  gotasMl: gotas por mL (para mostrar também em gotas)
  *  alt: apresentações alternativas (opcional)
  *  idadeMin: idade mínima em meses (segundo o RCM) para mostrar um aviso
+ *  idadeMinRcm: false quando a idade mínima não vem do RCM (critério próprio)
  *
  * Fármacos com dose fixa usam uma tabela por idade (porIdade, em anos) ou por
  * peso (porPeso, em kg), com base no RCM. Cada escalão tem mg (dose fixa) ou
@@ -33,7 +34,7 @@ window.FARMACOS = [
   // ───────── Antipiréticos ─────────
   { id: "paracetamol", nome: "Paracetamol", cat: "antipireticos",
     dose: [10, 15], divisao: 1, conc: [40, 1], frasco: 85, maximo: 1000, unidade: "mL", freq: "até 6/6h" },
-  { id: "ibuprofeno", idadeMin: 6,  nome: "Ibuprofeno", cat: "antipireticos",
+  { id: "ibuprofeno", idadeMin: 6, idadeMinRcm: false,  nome: "Ibuprofeno", cat: "antipireticos",
     dose: [5, 10], divisao: 1, conc: [20, 1], frasco: 200, maximo: 600, unidade: "mL", freq: "8/8h",
     alt: [{ conc: [40, 1], frasco: 150 }] },
 
