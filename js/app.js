@@ -515,6 +515,13 @@
   atualizarReset();
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => {}));
+    // quando uma nova versão fica ativa, recarrega uma vez para a mostrar
+    let recarregou = false;
+    const tinhaVersao = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (recarregou || !tinhaVersao) return;
+      recarregou = true; location.reload();
+    });
   }
 })();
