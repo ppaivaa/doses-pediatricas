@@ -33,7 +33,7 @@ window.FARMACOS = [
   // ───────── Antipiréticos ─────────
   { id: "paracetamol", nome: "Paracetamol", cat: "antipireticos",
     dose: [10, 15], divisao: 1, conc: [40, 1], frasco: 85, maximo: 1000, unidade: "mL", freq: "até 6/6h" },
-  { id: "ibuprofeno", idadeMin: 3,  nome: "Ibuprofeno", cat: "antipireticos",
+  { id: "ibuprofeno", idadeMin: 6,  nome: "Ibuprofeno", cat: "antipireticos",
     dose: [5, 10], divisao: 1, conc: [20, 1], frasco: 200, maximo: 600, unidade: "mL", freq: "8/8h",
     alt: [{ conc: [40, 1], frasco: 150 }] },
 
