@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Doses Pediátricas</title>
+  <meta name="description" content="Calculadora de doses pediátricas">
+  <meta name="theme-color" content="#F4F6FB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B1020" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Doses">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M10.5 3.5a5 5 0 0 1 7.07 7.07l-7 7a5 5 0 0 1-7.07-7.07z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10.5 13.5 17" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div>
+          <h1>Doses Pediátricas</h1>
+          <p class="tag">Cálculo rápido por peso</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="btnInfo" aria-label="Informação">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v6M12 7.5v.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <section class="weight-card" aria-label="Peso">
+      <label for="peso" class="wc-label">Peso da criança</label>
+      <div class="wc-row">
+        <button class="step" data-step="-1" aria-label="Diminuir peso">−</button>
+        <div class="wc-input">
+          <input id="peso" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Peso em kg">
+          <span>kg</span>
+        </div>
+        <button class="step" data-step="1" aria-label="Aumentar peso">+</button>
+      </div>
+      <div class="wc-row2">
+        <div class="age">
+          <span>Idade</span>
+          <input id="anos" type="text" inputmode="numeric" placeholder="—" aria-label="Idade, anos">
+          <span>anos</span>
+          <input id="meses" type="text" inputmode="numeric" placeholder="—" aria-label="Idade, meses">
+          <span>meses</span>
+        </div>
+      </div>
+      <p class="hint" id="pesoHint"></p>
+    </section>
+
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="pesquisa" type="search" placeholder="Procurar fármaco" autocomplete="off" aria-label="Procurar fármaco">
+    </div>
+
+    <nav class="chips" id="chips" aria-label="Categorias"></nav>
+
+    <section id="lista" class="lista" aria-live="polite"></section>
+
+    <button class="free-calc" id="btnLivre">
+      <span class="fc-icon">ƒ</span>
+      <span><strong>Cálculo livre</strong><small>Introduzir dose e concentração manualmente</small></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+
+    <p class="disclaimer">As doses são indicativas e não substituem o julgamento clínico. A responsabilidade da prescrição é de quem prescreve.</p>
+  </main>
+
+  <!-- Folha de detalhe -->
+  <div class="sheet-backdrop" id="backdrop" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-scroll" id="sheetBody"></div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
