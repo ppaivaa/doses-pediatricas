@@ -60,6 +60,11 @@
       <p class="hint" id="pesoHint"></p>
     </section>
 
+    <div class="modo seg full" id="modo" role="tablist">
+      <button data-modo="farmacos" aria-pressed="true">Fármacos</button>
+      <button data-modo="emergencia" aria-pressed="false" class="emg">Emergência</button>
+    </div>
+
     <div class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="pesquisa" type="search" placeholder="Procurar fármaco" autocomplete="off" aria-label="Procurar fármaco">
@@ -88,6 +93,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/data.js"></script>
+  <script src="js/emergencia.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

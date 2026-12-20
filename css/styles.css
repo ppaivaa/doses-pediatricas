@@ -283,3 +283,13 @@ p.hint:empty { display: none; }
 .reset { margin: -4px -4px 0 0; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 6px 10px; border-radius: 999px; }
 .reset svg { width: 14px; height: 14px; }
 .reset[hidden] { display: none; }
+
+/* Modo Fármacos / Emergência */
+.modo { margin-top: 14px; padding: 4px; border-radius: 14px; background: var(--card); }
+.modo button { padding: 10px; font-size: 15px; border-radius: 10px; }
+.modo button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(79,107,255,.3); }
+.modo button.emg[aria-pressed="true"] { background: #DC2626; box-shadow: 0 2px 8px rgba(220,38,38,.3); }
+body.modo-emg .chips, body.modo-emg .free-calc { display: none; }
+.emg-hero { background: linear-gradient(135deg, #EF4444, #B91C1C); box-shadow: 0 12px 30px rgba(220,38,38,.3); }
+.emg-aviso { text-align: center; color: var(--muted); font-size: 14px; margin: 16px 0 0; }
+.row b.v { font-weight: 600; text-align: right; font-size: 15px; }

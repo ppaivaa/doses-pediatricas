@@ -1,7 +1,7 @@
 // Service worker: funciona offline. Atualizar VERSAO a cada alteração.
-const VERSAO = "doses-v6";
+const VERSAO = "doses-v7";
 const FICHEIROS = [
-  "./", "index.html", "css/styles.css", "js/data.js", "js/app.js", "manifest.webmanifest",
+  "./", "index.html", "css/styles.css", "js/data.js", "js/emergencia.js", "js/app.js", "manifest.webmanifest",
   "icons/icon.svg", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png",
 ];
 self.addEventListener("install", (e) => {

@@ -19,7 +19,7 @@
     if (n == null || !isFinite(n)) return "—";
     if (casas != null) return nf(casas).format(n);
     const a = Math.abs(n);
-    return nf(a >= 100 ? 0 : a >= 1 ? 1 : 2).format(n);
+    return nf(a >= 100 ? 0 : a >= 10 ? 1 : a >= 0.1 ? 2 : 3).format(n);
   }
   const parseNum = (s) => {
     if (s == null || s === "") return NaN;
@@ -29,7 +29,7 @@
   const vIn = (x) => x == null || x === "" ? "" : String(x).replace(".", ",");
   const DIV = { 1: "por toma", 2: "12/12h", 3: "8/8h", 4: "6/6h" };
   const freqLonga = (div, freq) => div === 1 ? (freq ? freqTxtLonga(freq) : "por toma") : `de ${24 / div}/${24 / div} horas`;
-  const freqTxtLonga = (f) => f === "1×/dia" ? "1 vez por dia" : f.replace(/(\d+)\/(\d+)h/, "de $1/$2 horas");
+  const freqTxtLonga = (f) => f === "1×/dia" ? "1 vez por dia" : f === "toma única" ? "em toma única" : f.replace(/(\d+)\/(\d+)h/, "de $1/$2 horas");
   const concTxt = (c) => c ? (c[1] === 1 ? `${fmt(c[0])} mg/mL` : `${fmt(c[0])} mg/${fmt(c[1])} mL`) : "";
   const intervalo = (a, b, u, casas) => a === b ? `${fmt(a, casas)} ${u}` : `${fmt(a, casas)} – ${fmt(b, casas)} ${u}`;
 
@@ -40,6 +40,7 @@
     meses: LS.get("meses", null),
     get idade() { return this.anos == null && this.meses == null ? null : (this.anos || 0) + (this.meses || 0) / 12; },
     cat: "todos",
+    modo: "farmacos",
     q: "",
     aberto: null,   // id do fármaco aberto, "__livre" ou "__info"
     edit: null,     // parâmetros em edição
@@ -97,12 +98,21 @@
     return r;
   }
 
-  function calcularIdade(f, idade) {
-    if (idade == null || isNaN(idade)) return null;
-    const banda = f.idade.find(b => idade >= b.de && idade < b.ate);
+  // Fármacos com dose por tabela (idade em anos ou peso em kg)
+  const isTabela = (f) => !!(f.porIdade || f.porPeso);
+  const bandas = (f) => f.porPeso ? f.peso : f.idade;
+  function calcularTabela(f) {
+    const x = f.porPeso ? state.peso : state.idade;
+    if (x == null || isNaN(x)) return null;
+    const banda = bandas(f).find(b => x >= b.de && x < b.ate);
     if (!banda) return { foraIdade: true };
-    return { banda, mg: banda.mg, vol: f.conc ? banda.mg * f.conc[1] / f.conc[0] : null };
+    let mg = banda.mg;
+    if (banda.mgKg != null && state.peso) { mg = banda.mgKg * state.peso; if (banda.max && mg > banda.max) mg = banda.max; }
+    if (mg == null) return { foraIdade: true, semPeso: true };
+    return { banda, mg, vol: f.conc ? mg * f.conc[1] / f.conc[0] : null };
   }
+  const bandaDose = (b) => b.mgKg != null ? `${fmt(b.mgKg)} mg/kg${b.max ? ` (máx. ${fmt(b.max)} mg)` : ""}` : `${fmt(b.mg)} mg`;
+  const qtdTabela = (r) => r.vol != null ? `${fmt(r.vol, r.vol < 10 ? 2 : 1)} mL` : `${fmt(r.mg)} mg`;
 
   // Texto principal do resultado
   function principal(r, p) {
@@ -116,6 +126,7 @@
 
   function doseResumo(f) {
     if (f.porIdade) return "Não depende do peso · dose por idade";
+    if (f.porPeso) return "Dose por escalão de peso";
     const d = f.dose[0] === f.dose[1] ? fmt(f.dose[0]) : `${fmt(f.dose[0])}–${fmt(f.dose[1])}`;
     return f.divisao === 1 ? `${d} mg/kg/toma${f.freq ? " · " + f.freq : ""}` : `${d} mg/kg/dia · ${DIV[f.divisao]}`;
   }
@@ -134,11 +145,11 @@
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
   function resLista(f) {
-    if (f.porIdade) {
-      const r = calcularIdade(f, state.idade);
-      if (!r) return `<div class="res vazio"><b>indicar idade</b></div>`;
+    if (isTabela(f)) {
+      const r = calcularTabela(f);
+      if (!r) return `<div class="res vazio"><b>${f.porPeso ? "" : "indicar idade"}</b></div>`;
       if (r.foraIdade) return `<div class="res vazio"><b>—</b></div>`;
-      return `<div class="res"><b>${fmt(r.vol, 2)} mL</b><span>${fmt(r.mg)} mg · ${r.banda.freq}</span></div>`;
+      return `<div class="res"><b>${qtdTabela(r)}</b><span>${r.vol != null ? fmt(r.mg) + " mg · " : ""}${r.banda.freq}</span></div>`;
     }
     const p = paramsDe(f);
     const r = calcular(p, state.peso);
@@ -161,6 +172,7 @@
       el.pesoHint.classList.add("erro");
     } else { el.pesoHint.textContent = ""; el.pesoHint.classList.remove("erro"); }
 
+    if (state.modo === "emergencia") return renderEmergencia(q);
     if (!fs.length) { el.lista.innerHTML = `<div class="vazio-lista">Nenhum fármaco encontrado.</div>`; return; }
     const fv = favs();
     const favList = state.cat === "todos" ? fv.map(id => fs.find(f => f.id === id)).filter(Boolean) : [];
@@ -177,6 +189,114 @@
             <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
           </button>`).join("")}
       </div>`).join("");
+  }
+
+  // ───────── Emergência ─────────
+  const EMG = window.EMERGENCIA || [];
+  const emgItem = (id) => { for (const g of EMG) for (const it of g.itens) if (it.id === id) return { it, g }; return null; };
+  const unTxt = (u) => u === "mmol" ? "mmol" : u;
+  const volFmt = (v) => fmt(v, v < 1 ? 2 : 1);
+
+  function calcEmg(it) {
+    const peso = state.peso;
+    if (it.fixo) {
+      if (state.idade == null) return { falta: "idade" };
+      const b = it.fixo.find(x => state.idade < x.ate);
+      return emgRes(it, b.valor, { banda: b.txt });
+    }
+    if (!peso) return { falta: "peso" };
+    if (peso < PESO_MIN || peso > PESO_MAX) return { foraPeso: true };
+    if (it.fixoPeso) {
+      const b = it.fixoPeso.find(x => peso < x.ate);
+      return emgRes(it, b.valor, { banda: b.txt });
+    }
+    let v = it.dose * peso, limitado = false, minimo = false;
+    if (it.max != null && v > it.max) { v = it.max; limitado = true; }
+    if (it.min != null && v < it.min) { v = it.min; minimo = true; }
+    const r = emgRes(it, v, { limitado, minimo });
+    if (it.dose2) { let v2 = it.dose2 * peso; if (it.max != null && v2 > it.max) v2 = it.max; r.valor2 = v2; }
+    return r;
+  }
+  function emgRes(it, valor, extra) {
+    const r = { valor, ...extra };
+    if (it.conc) r.vol = valor / it.conc;
+    else if (it.un === "mL") r.vol = valor;
+    return r;
+  }
+  function emgPrincipal(it, r) {
+    if (it.un === "J") return { big: `${fmt(Math.round(r.valor))}`, u: "J", sub: r.valor2 != null ? `depois ${fmt(Math.round(r.valor2))} J` : "" };
+    if (it.un === "mL") return { big: fmt(Math.round(r.vol)), u: "mL", sub: "" };
+    if (r.vol != null) return { big: volFmt(r.vol), u: "mL", sub: `${fmt(r.valor)} ${unTxt(it.un)}` };
+    return { big: fmt(r.valor), u: unTxt(it.un), sub: "" };
+  }
+  function emgRegra(it) {
+    if (it.fixo) return it.fixo.map(b => `${fmt(b.valor)} ${unTxt(it.un)} (${b.txt})`).join(" · ");
+    if (it.fixoPeso) return it.fixoPeso.map(b => `${fmt(b.valor)} ${unTxt(it.un)} (${b.txt})`).join(" · ");
+    let t = `${fmt(it.dose)} ${unTxt(it.un)}/kg`;
+    if (it.dose2) t += ` → ${fmt(it.dose2)} ${unTxt(it.un)}/kg`;
+    const lim = [];
+    if (it.min != null) lim.push(`mín. ${fmt(it.min)}`);
+    if (it.max != null) lim.push(`máx. ${fmt(it.max)} ${unTxt(it.un)}`);
+    return lim.length ? `${t} (${lim.join(", ")})` : t;
+  }
+
+  function renderEmergencia(q) {
+    const grupos = EMG.map(g => ({ g, itens: g.itens.filter(it => !q || norm(`${it.nome} ${it.sub || ""} ${g.grupo}`).includes(q)) })).filter(x => x.itens.length);
+    if (!grupos.length) { el.lista.innerHTML = `<div class="vazio-lista">Nada encontrado.</div>`; return; }
+    const aviso = !state.peso ? `<div class="emg-aviso">Indica o peso para calcular as doses.</div>` : "";
+    el.lista.innerHTML = aviso + grupos.map(({ g, itens }) => `
+      <div class="grupo-titulo"><i style="background:${g.cor}"></i>${g.grupo}</div>
+      <div class="grupo">
+        ${itens.map(it => {
+          const r = calcEmg(it);
+          let res;
+          if (r.falta === "idade") res = `<div class="res vazio"><b>indicar idade</b></div>`;
+          else if (r.falta || r.foraPeso) res = `<div class="res vazio"><b></b></div>`;
+          else {
+            const m = emgPrincipal(it, r);
+            const cap = r.limitado ? `<span class="cap-dot" title="Dose máxima atingida"></span>` : "";
+            res = `<div class="res"><b>${cap}${m.big} <small>${m.u}</small></b><span>${m.sub || "&nbsp;"}</span></div>`;
+          }
+          return `<button class="item" data-emg="${it.id}">
+            <div class="nm"><strong>${it.nome}${it.sub ? ` <em>${it.sub}</em>` : ""}</strong><small>${it.via} · ${emgRegra(it)}</small></div>
+            ${res}
+            <svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </button>`;
+        }).join("")}
+      </div>`).join("") + `<p class="disclaimer">Referências: ERC 2021, APLS e RCM. Confirmar sempre com os protocolos locais.</p>`;
+  }
+
+  function abrirEmergencia(id) {
+    state.aberto = "emg:" + id;
+    abrirSheet(`<div id="fx"></div>`);
+    renderEmgSheet();
+  }
+  function renderEmgSheet() {
+    const { it, g } = emgItem(state.aberto.slice(4));
+    const r = calcEmg(it);
+    let hero;
+    if (r.falta) hero = `<div class="hero vazio">Indica ${r.falta === "idade" ? "a idade" : "o peso"} para calcular a dose.</div>`;
+    else if (r.foraPeso) hero = `<div class="hero vazio">O peso deve estar entre ${PESO_MIN} e ${PESO_MAX} kg.</div>`;
+    else {
+      const m = emgPrincipal(it, r);
+      const meta = [];
+      if (m.sub) meta.push(`<span><b>${m.sub}</b></span>`);
+      if (it.concTxt) meta.push(`<span>${it.concTxt}</span>`);
+      if (r.banda) meta.push(`<span>${r.banda}</span>`);
+      hero = `<div class="hero emg-hero"><div class="lbl">${it.un === "J" ? "Energia" : "Dose"} · ${it.via}</div>
+        <div class="big">${m.big}<small>${m.u}</small></div>
+        <div class="meta">${meta.join("")}</div></div>`;
+    }
+    const alerta = r.limitado ? `<div class="alerta">${icoWarn}<span>Limitado pela dose máxima de ${fmt(it.max)} ${unTxt(it.un)}.</span></div>`
+      : r.minimo ? `<div class="alerta">${icoWarn}<span>Usada a dose mínima de ${fmt(it.min)} ${unTxt(it.un)}.</span></div>` : "";
+    const linhas = [`<div class="row"><span class="k">Dose</span><b class="v">${emgRegra(it)}</b></div>`,
+      `<div class="row"><span class="k">Via</span><b class="v">${it.via}</b></div>`];
+    if (it.concTxt) linhas.push(`<div class="row"><span class="k">Apresentação</span><b class="v">${it.concTxt}</b></div>`);
+    $("#fx").innerHTML = `${cabecalho(`${it.nome}${it.sub ? ` <em>${it.sub}</em>` : ""}`, g.grupo, g.cor)}
+      ${hero}${alerta}
+      <div class="box">${linhas.join("")}</div>
+      ${it.prep ? `<div class="box"><div class="box-h">Preparação</div><div class="nota">${it.prep}</div></div>` : ""}
+      ${it.nota ? `<div class="box"><div class="box-h">Notas</div><div class="nota">${it.nota}</div></div>` : ""}`;
   }
 
   // ───────── Sheet ─────────
@@ -258,7 +378,7 @@
   function abrirFarmaco(id) {
     const f = farmaco(id);
     state.aberto = id;
-    state.edit = f.porIdade ? {} : paramsDe(f);
+    state.edit = isTabela(f) ? {} : paramsDe(f);
     abrirSheet(`<div id="fx"></div>`);
     renderFarmaco();
   }
@@ -288,19 +408,26 @@
     const cat = catById[f.cat];
     const titulo = `${f.nome}${f.sub ? ` <em>${f.sub}</em>` : ""}`;
 
-    if (f.porIdade) {
-      const r = calcularIdade(f, state.idade);
+    if (isTabela(f)) {
+      const r = calcularTabela(f);
       let hero;
-      if (!r) hero = `<div class="hero vazio">Indica a idade para ver a dose.</div>`;
-      else if (r.foraIdade) hero = `<div class="hero vazio">Sem dose definida para esta idade.</div>`;
-      else hero = `<div class="hero"><div class="lbl">Por toma · ${r.banda.rotulo}</div>
-        <div class="big">${fmt(r.vol, 2)}<small>mL</small></div><div class="freq">${freqTxtLonga(r.banda.freq)}</div>
-        <div class="meta"><span><b>${fmt(r.mg)} mg</b> por toma</span><span>solução a ${concTxt(f.conc)}</span></div></div>`;
-      const rx = r && !r.foraIdade ? `${f.nome} ${concTxt(f.conc)}: ${fmt(r.vol, 2)} mL ${freqTxtLonga(r.banda.freq)}.` : "";
+      if (!r) hero = `<div class="hero vazio">Indica ${f.porPeso ? "o peso" : "a idade"} para ver a dose.</div>`;
+      else if (r.foraIdade) hero = `<div class="hero vazio">${r.semPeso ? "Indica o peso para calcular a dose." : `Sem dose definida para ${f.porPeso ? "este peso" : "esta idade"}.`}</div>`;
+      else {
+        const big = r.vol != null ? `${fmt(r.vol, r.vol < 10 ? 2 : 1)}<small>mL</small>` : `${fmt(r.mg)}<small>mg</small>`;
+        const meta = [];
+        if (r.vol != null) meta.push(`<span><b>${fmt(r.mg)} mg</b> por toma</span>`, `<span>solução a ${concTxt(f.conc)}</span>`);
+        else if (f.forma) meta.push(`<span>${f.forma}</span>`);
+        hero = `<div class="hero"><div class="lbl">Por toma · ${r.banda.rotulo}</div>
+        <div class="big">${big}</div><div class="freq">${freqTxtLonga(r.banda.freq)}</div>
+        <div class="meta">${meta.join("")}</div></div>`;
+      }
+      const rx = r && !r.foraIdade ? `${f.nome}${r.vol != null ? " " + concTxt(f.conc) : ""}: ${qtdTabela(r)} ${freqTxtLonga(r.banda.freq)}.` : "";
+      const campo = f.porPeso ? "" : `<div class="row"><span class="k">Idade</span><div class="num dose"><input data-k="anos" inputmode="numeric" value="${state.anos ?? ""}" placeholder="—" aria-label="anos"><i>anos</i><input data-k="meses" inputmode="numeric" value="${state.meses ?? ""}" placeholder="—" aria-label="meses"><i>meses</i></div></div>`;
       $("#fx").innerHTML = `${cabecalho(titulo, cat.nome, cat.cor, f.id)}${avisoIdade(f)}${hero}${rxBox(rx)}
-        <div class="box age-tbl"><div class="box-h">Dose por idade</div>
-          ${f.idade.map(b => `<div class="row ${r && r.banda === b ? "on" : ""}"><span class="k">${b.rotulo}</span><b>${fmt(b.mg)} mg · ${b.freq}</b></div>`).join("")}
-          <div class="row"><span class="k">Idade</span><div class="num dose"><input data-k="anos" inputmode="numeric" value="${state.anos ?? ""}" placeholder="—" aria-label="anos"><i>anos</i><input data-k="meses" inputmode="numeric" value="${state.meses ?? ""}" placeholder="—" aria-label="meses"><i>meses</i></div></div>
+        <div class="box age-tbl"><div class="box-h">Dose por ${f.porPeso ? "peso" : "idade"}</div>
+          ${bandas(f).map(b => `<div class="row ${r && r.banda === b ? "on" : ""}"><span class="k">${b.rotulo}</span><b>${bandaDose(b)} · ${b.freq}</b></div>`).join("")}
+          ${campo}
         </div>
         ${notasHTML(f)}`;
       return;
@@ -339,7 +466,11 @@
       <div class="box"><div class="nota">Exemplos: 250 mg / 5 mL · 40 mg / 1 mL · 200 mg / 5 mL</div></div>`;
   }
 
-  function rerender() { state.aberto === "__livre" ? renderLivre() : renderFarmaco(); }
+  function rerender() {
+    if (state.aberto === "__livre") return renderLivre();
+    if (state.aberto && state.aberto.startsWith("emg:")) return renderEmgSheet();
+    return renderFarmaco();
+  }
 
   function info() {
     state.aberto = "__info";
@@ -352,6 +483,7 @@
           <li>Os ajustes podem ser <b>guardados como padrão</b> neste dispositivo.</li>
           <li>A bolinha laranja indica que a dose foi limitada pela dose máxima.</li>
           <li>Para outro fármaco, usa o <b>Cálculo livre</b>.</li>
+          <li>O separador <b>Emergência</b> mostra doses de reanimação, anafilaxia, convulsões, asma e fluidos, já em mL.</li>
         </ul>
         <h3 style="margin-top:14px">Instalar no iPhone</h3>
         <p>No Safari, toca em <b>Partilhar</b> e depois em <b>Adicionar ao ecrã principal</b>. A app funciona sem internet.</p>
@@ -401,7 +533,18 @@
     const b = e.target.closest(".chip"); if (!b) return;
     state.cat = b.dataset.cat; renderChips(); renderLista();
   });
-  el.lista.addEventListener("click", (e) => { const b = e.target.closest(".item"); if (b) abrirFarmaco(b.dataset.id); });
+  el.lista.addEventListener("click", (e) => {
+    const b = e.target.closest(".item"); if (!b) return;
+    if (b.dataset.emg) abrirEmergencia(b.dataset.emg); else abrirFarmaco(b.dataset.id);
+  });
+  function setModo(m) {
+    state.modo = m; LS.set("modo", m);
+    document.querySelectorAll("#modo button").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === m));
+    document.body.classList.toggle("modo-emg", m === "emergencia");
+    el.pesquisa.placeholder = m === "emergencia" ? "Procurar na emergência" : "Procurar fármaco";
+    renderLista();
+  }
+  $("#modo").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setModo(b.dataset.modo); });
   $("#btnLivre").addEventListener("click", abrirLivre);
   $("#btnInfo").addEventListener("click", info);
   el.backdrop.addEventListener("click", fecharSheet);
@@ -511,7 +654,7 @@
   if (state.anos != null) el.anos.value = state.anos;
   if (state.meses != null) el.meses.value = state.meses;
   renderChips();
-  renderLista();
+  setModo(LS.get("modo", "farmacos"));
   atualizarReset();
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {

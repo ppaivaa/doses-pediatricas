@@ -11,13 +11,15 @@ Calculadora de doses pediátricas por peso, pensada para o iPhone (PWA: funciona
 - Parâmetros editáveis (dose, divisão, concentração, embalagem, dose máxima) e opção de guardar como padrão no dispositivo.
 - Cálculo livre para qualquer outro fármaco.
 - Anti-histamínicos que não dependem do peso (cetirizina, desloratadina) com dose por idade.
+- Separador **Emergência**: reanimação, anafilaxia, convulsões, asma e fluidos, calculados pelo peso (ERC 2021, APLS, RCM).
+- Avisos de idade mínima, favoritos e botão "Novo doente".
 - Modo escuro automático.
 
 ## Instalar no iPhone
 Abrir o link no Safari → Partilhar → **Adicionar ao ecrã principal**.
 
 ## Dados
-Os fármacos e doses estão em [`js/data.js`](js/data.js).
+Os fármacos e doses estão em [`js/data.js`](js/data.js) e as doses de emergência em [`js/emergencia.js`](js/emergencia.js).
 
 > As doses são indicativas e não substituem o julgamento clínico. A responsabilidade da prescrição é de quem prescreve.
 
